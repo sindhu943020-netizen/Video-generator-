@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ExpertWave AI Video Studio — HD Pro</title>
+  <meta name="theme-color" content="#07090e" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #111622;
+      --surface-2: #182032;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --lime: #c4f135;
+      --lime-hover: #d5ff4d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== MANDATORY PWA INSTALL LOCK GATE ===== */
+    #installGate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 15%, rgba(196, 241, 53, 0.16), transparent 46%), var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #installGate.hidden { display: none; }
+    .gate-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid rgba(196, 241, 53, 0.4);
+      border-radius: 28px;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+    }
+    .gate-logo {
+      width: 86px; height: 86px; border-radius: 22px;
+      margin: 0 auto 16px; border: 2px solid var(--lime); object-fit: cover;
+    }
+    .gate-badge {
+      display: inline-block;
+      background: rgba(196, 241, 53, 0.14);
+      color: var(--lime);
+      border: 1px solid rgba(196, 241, 53, 0.35);
+      font-size: 11.5px; font-weight: 800;
+      padding: 5px 13px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .gate-card h1 { font-size: 24px; font-weight: 900; margin-bottom: 10px; }
+    .gate-card p { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+    .btn-primary {
+      width: 100%;
+      background: var(--lime);
+      color: #07090e;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--lime-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+    .manual-steps {
+      margin-top: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      text-align: left;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .manual-steps b { color: var(--text); }
+
+    /* ===== MAIN STUDIO SHELL ===== */
+    #appShell {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 16px 16px 44px;
+      display: none;
+    }
+    #appShell.active { display: block; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 18px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img {
+      width: 42px; height: 42px; border-radius: 12px;
+      border: 1.5px solid var(--lime); object-fit: cover;
+    }
+    .brand-name { font-size: 16.5px; font-weight: 800; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); }
+    .status-pill {
+      font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+      background: rgba(196, 241, 53, 0.12); color: var(--lime);
+      border: 1px solid rgba(196, 241, 53, 0.3);
+    }
+
+    .grid {
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 16px; align-items: start;
+    }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 22px; padding: 18px;
+    }
+    .label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 800; color: var(--muted);
+      margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    textarea {
+      width: 100%; min-height: 155px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; color: var(--text);
+      font-family: inherit; font-size: 14.5px; line-height: 1.65;
+      resize: vertical; outline: none;
+    }
+    textarea:focus { border-color: var(--lime); }
+
+    .sample-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 16px; }
+    .chip {
+      background: var(--surface-2); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--lime); }
+
+    .controls-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+    }
+    @media (max-width: 520px) { .controls-row { grid-template-columns: 1fr; } }
+
+    .toggle-group {
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; gap: 4px;
+    }
+    .toggle-btn {
+      background: transparent; color: var(--muted); border: none;
+      border-radius: 9px; padding: 9px 10px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .toggle-btn.active { background: var(--lime); color: #07090e; }
+
+    select, input[type="url"], input[type="text"] {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-family: inherit; font-size: 13.5px; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--lime); }
+
+    .worker-box {
+      margin: 12px 0 16px; padding: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px dashed var(--border); border-radius: 12px;
+    }
+    .worker-box small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+
+    .action-row { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 10px; }
+    .btn-secondary {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; font-size: 14.5px; font-weight: 800; cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--lime); }
+
+    .progress-wrap { margin-top: 14px; display: none; }
+    .progress-wrap.show { display: block; }
+    .progress-bar {
+      width: 100%; height: 8px; background: var(--surface-2);
+      border-radius: 999px; overflow: hidden; margin-bottom: 6px;
+    }
+    .progress-fill { height: 100%; width: 0%; background: var(--lime); transition: width 0.12s linear; }
+    .progress-text { font-size: 12.5px; color: var(--muted); }
+
+    .scenes-list { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .scene-tag {
+      font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      cursor: pointer;
+    }
+    .scene-tag:hover { border-color: var(--lime); color: var(--lime); }
+
+    .stage-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    canvas#videoCanvas {
+      width: 100%; max-width: 345px; aspect-ratio: 9 / 16;
+      border-radius: 22px; border: 1px solid var(--border);
+      background: #07090e; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+    canvas#videoCanvas.landscape { max-width: 100%; aspect-ratio: 16 / 9; }
+    .download-link {
+      display: none; width: 100%; text-align: center; text-decoration: none;
+      background: #10b981; color: #05140e; font-weight: 900;
+      padding: 14px; border-radius: 14px; font-size: 15px;
+    }
+    .download-link.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== 1. MANDATORY PWA INSTALL GATE ===== -->
+  <div id="installGate">
+    <div class="gate-card">
+      <img class="gate-logo" src="./icon-192.png" alt="App Logo" onerror="this.style.display='none'" />
+      <div class="gate-badge">WEB APP INSTALL REQUIRED</div>
+      <h1>ExpertWave AI Video Studio</h1>
+      <p>Is HD studio ko use karne ke liye pehle isse apne Chrome / Phone mein <b>Web App</b> ki tarah install karna zaroori hai. Install hote hi pura studio unlock ho jayega.</p>
+      <button id="installBtn" class="btn-primary">Install Web App Now</button>
+      <div class="manual-steps">
+        <b>Agar popup na khule:</b><br/>
+        1. Chrome ke upar right corner mein <b>3 dots (⋮)</b> par click karo.<br/>
+        2. <b>"Install app"</b> ya <b>"Add to Home screen"</b> select karo.<br/>
+        3. Home Screen / Desktop icon se app open karo.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2. MAIN HD STUDIO ===== -->
+  <div id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="Logo" onerror="this.style.display='none'" />
+        <div>
+          <div class="brand-name">ExpertWave AI Video Studio</div>
+          <div class="brand-sub">60fps HD Motion Graphics • 10 Anti-Repeat Layouts • Neural Voice</div>
+        </div>
+      </div>
+      <div class="status-pill">● HD 60FPS PWA</div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="label">
+          <span>Apna Script Likho (Har Line = Smart Matched Scene)</span>
+          <span id="sceneCount">4 Scenes</span>
+        </div>
+        <textarea id="scriptInput">क्या आप जानते हैं?
+80% लोग सुबह उठते ही पहले 10 मिनट में अपना फोन चेक करते हैं।
+और यही छोटी सी आदत आपके पूरे दिन का फोकस खत्म कर देती है।
+आज से एक रूल बनाओ, सुबह 30 मिनट नो स्क्रीन!</textarea>
+
+        <div class="sample-row">
+          <button class="chip" data-sample="focus">Demo 1: Morning Focus</button>
+          <button class="chip" data-sample="business">Demo 2: Job vs Business</button>
+          <button class="chip" data-sample="money">Demo 3: ₹5000 Compounding</button>
+        </div>
+
+        <!-- DIRECT DARK / WHITE MODE & FORMAT TOGGLES -->
+        <div class="controls-row">
+          <div>
+            <div class="label"><span>Video Theme</span></div>
+            <div class="toggle-group" id="themeToggle">
+              <button class="toggle-btn active" data-theme="dark">🌙 Dark Mode</button>
+              <button class="toggle-btn" data-theme="light">☀️ White Mode</button>
+            </div>
+          </div>
+          <div>
+            <div class="label"><span>Format & Quality</span></div>
+            <div class="toggle-group" id="ratioToggle">
+              <button class="toggle-btn active" data-ratio="9:16">9:16 Reels HD</button>
+              <button class="toggle-btn" data-ratio="16:9">16:9 YouTube HD</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div>
+            <div class="label"><span>AI Neural Voice</span></div>
+            <select id="voiceSelect">
+              <option value="hi-IN-MadhurNeural">Hindi Male (Madhur Neural)</option>
+              <option value="hi-IN-SwaraNeural">Hindi Female (Swara Neural)</option>
+              <option value="en-IN-PrabhatNeural">Indian English Male (Prabhat)</option>
+              <option value="en-IN-NeerjaNeural">Indian English Female (Neerja)</option>
+            </select>
+          </div>
+          <div>
+            <div class="label"><span>Top Topic Badge</span></div>
+            <input type="text" id="badgeInput" value="FOCUS PSYCHOLOGY" style="text-transform:uppercase;" />
+          </div>
+        </div>
+
+        <div class="worker-box">
+          <div class="label" style="margin-bottom:6px;"><span>Cloudflare Free TTS Worker URL</span></div>
+          <input type="url" id="workerUrl" placeholder="https://your-tts-worker.workers.dev" />
+          <small>Worker URL dalte hi Studio Hindi Voice + Millisecond Word Sync on ho jayega. Bina URL ke bhi HD Motion + SFX preview/export chalega.</small>
+        </div>
+
+        <div class="action-row">
+          <button id="previewBtn" class="btn-secondary">▶ Live Preview</button>
+          <button id="renderBtn" class="btn-primary">⚡ Render 60fps HD Video</button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">Ready</div>
+        </div>
+
+        <div class="scenes-list" id="scenesList"></div>
+      </section>
+
+      <section class="panel stage-wrap">
+        <div class="label" style="width:100%;">
+          <span>Live 1080p HD Stage (Click Any Scene Pill to Inspect)</span>
+          <span id="resLabel">1080 × 1920 • 60fps</span>
+        </div>
+        <canvas id="videoCanvas" width="1080" height="1920"></canvas>
+        <a id="downloadLink" class="download-link" download="expertwave_hd.mp4">⬇ Download HD Video</a>
+      </section>
+    </div>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script>
+    // Owner: Apna Cloudflare Worker URL yahan hardcode kar sakte ho
+    const DEFAULT_TTS_WORKER_URL = '';
+
+    // ===== 1. PWA INSTALL GATE =====
+    let deferredPrompt = null;
+    const isStandalone = () =>
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true ||
+      new URLSearchParams(window.location.search).get('dev') === '1';
+
+    function checkGate() {
+      const gate = document.getElementById('installGate');
+      const shell = document.getElementById('appShell');
+      if (isStandalone()) {
+        gate.classList.add('hidden');
+        shell.classList.add('active');
+      } else {
+        gate.classList.remove('hidden');
+        shell.classList.remove('active');
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const res = await deferredPrompt.userChoice;
+        if (res.outcome === 'accepted') document.getElementById('installBtn').textContent = 'Installed! Open from Home Screen';
+        deferredPrompt = null;
+      } else {
+        alert('Chrome ke upar right corner mein 3 dots (⋮) -> "Install app" ya "Add to Home screen" select karein.');
+      }
+    });
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('installBtn').textContent = 'Installed! Ab App Icon se Open Karein';
+    });
+    checkGate();
+
+    // ===== 2. STUDIO CONTROLS =====
+    const state = { theme: 'dark', ratio: '9:16', isPlaying: false, inspectSceneIdx: 1 };
+    const SAMPLES = {
+      focus: `क्या आप जानते हैं?\n80% लोग सुबह उठते ही पहले 10 मिनट में अपना फोन चेक करते हैं।\nऔर यही छोटी सी आदत आपके पूरे दिन का फोकस खत्म कर देती है।\nआज से एक रूल बनाओ, सुबह 30 मिनट नो स्क्रीन!`,
+      business: `नौकरी बनाम बिजनेस में सबसे बड़ा अंतर क्या है?\nनौकरी में कमाई समय से बंधी होती है, लेकिन बिजनेस में सिस्टम काम करता है।\n95% लोग रिस्क के डर से पहला कदम नहीं उठाते और पीछे रह जाते हैं।\n3 स्टेप फॉलो करो: छोटा शुरू करो, सिस्टम बनाओ, और रोज़ आगे बढ़ो!`,
+      money: `सिर्फ ₹5000 महीने से करोड़पति कैसे बनते हैं?\nकम्पाउंडिंग की ताकत से आपका पैसा हर साल तेजी से बढ़ता है।\nअगर आप जल्दी शुरू नहीं करते, तो महंगाई आपकी सेविंग खत्म कर देती है।\nआज से एक नियम बनाओ, हर महीने निवेश करो और धैर्य रखो!`
+    };
+
+    const scriptInput = document.getElementById('scriptInput');
+    const workerUrlInput = document.getElementById('workerUrl');
+    const badgeInput = document.getElementById('badgeInput');
+    const canvas = document.getElementById('videoCanvas');
+    const ctx = canvas.getContext('2d');
+
+    workerUrlInput.value = localStorage.getItem('ew_tts_worker') || DEFAULT_TTS_WORKER_URL;
+    workerUrlInput.addEventListener('change', () => localStorage.setItem('ew_tts_worker', workerUrlInput.value.trim()));
+
+    document.querySelectorAll('[data-sample]').forEach((b) => {
+      b.addEventListener('click', () => {
+        scriptInput.value = SAMPLES[b.dataset.sample];
+        state.inspectSceneIdx = 1;
+        refreshStage();
+      });
+    });
+
+    document.querySelectorAll('#themeToggle .toggle-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#themeToggle .toggle-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        state.theme = b.dataset.theme;
+        refreshStage();
+      });
+    });
+
+    document.querySelectorAll('#ratioToggle .toggle-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#ratioToggle .toggle-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        state.ratio = b.dataset.ratio;
+        if (state.ratio === '16:9') {
+          canvas.width = 1920; canvas.height = 1080;
+          canvas.classList.add('landscape');
+          document.getElementById('resLabel').textContent = '1920 × 1080 • 60fps';
+        } else {
+          canvas.width = 1080; canvas.height = 1920;
+          canvas.classList.remove('landscape');
+          document.getElementById('resLabel').textContent = '1080 × 1920 • 60fps';
+        }
+        refreshStage();
+      });
+    });
+
+    scriptInput.addEventListener('input', refreshStage);
+    badgeInput.addEventListener('input', refreshStage);
+
+    function refreshStage() {
+      const plan = EWEngine.analyzeScript(scriptInput.value);
+      document.getElementById('sceneCount').textContent = `${plan.scenes.length} Scenes`;
+      const list = document.getElementById('scenesList');
+      list.innerHTML = plan.scenes
+        .map((s, i) => `<span class="scene-tag" data-idx="${i}">S${i + 1}: ${EWEngine.LAYOUT_LABELS[s.type]}</span>`)
+        .join('');
+      list.querySelectorAll('.scene-tag').forEach((tag) => {
+        tag.addEventListener('click', () => {
+          state.inspectSceneIdx = parseInt(tag.dataset.idx, 10);
+          refreshStage();
+        });
+      });
+      const target = plan.scenes[Math.min(state.inspectSceneIdx, plan.scenes.length - 1)];
+      EWEngine.drawFrame(ctx, canvas.width, canvas.height, plan, target.start + target.duration * 0.62, {
+        theme: state.theme,
+        badgeText: badgeInput.value.trim()
+      });
+    }
+
+    async function fetchVoice(text, voice) {
+      const url = workerUrlInput.value.trim();
+      if (!url) return null;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice, rate: '+5%' })
+      });
+      if (!res.ok) throw new Error('Worker HTTP ' + res.status);
+      const data = await res.json();
+      const bin = atob(data.audioBase64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { arrayBuffer: bytes.buffer, boundaries: data.boundaries || [] };
+    }
+
+    async function runRender(recordMode) {
+      if (state.isPlaying) return;
+      state.isPlaying = true;
+      const pWrap = document.getElementById('progressWrap');
+      const pFill = document.getElementById('progressFill');
+      const pText = document.getElementById('progressText');
+      const dlLink = document.getElementById('downloadLink');
+      dlLink.classList.remove('show');
+      pWrap.classList.add('show');
+      pFill.style.width = '6%';
+
+      let plan = EWEngine.analyzeScript(scriptInput.value);
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = audioCtx.createMediaStreamDestination();
+
+      let voiceBuf = null;
+      try {
+        if (workerUrlInput.value.trim()) {
+          pText.textContent = 'Generating Studio Hindi Neural Voice...';
+          const tts = await fetchVoice(scriptInput.value.trim(), document.getElementById('voiceSelect').value);
+          if (tts) {
+            voiceBuf = await audioCtx.decodeAudioData(tts.arrayBuffer);
+            plan = EWEngine.alignPlanWithBoundaries(plan, tts.boundaries, voiceBuf.duration);
+          }
+        }
+      } catch (err) {
+        pText.textContent = 'TTS Worker unavailable — rendering HD visuals + SFX...';
+      }
+
+      EWEngine.scheduleCinematicAudio(audioCtx, dest, plan, state.theme);
+      EWEngine.scheduleCinematicAudio(audioCtx, audioCtx.destination, plan, state.theme);
+
+      if (voiceBuf) {
+        const vSrc = audioCtx.createBufferSource();
+        vSrc.buffer = voiceBuf;
+        vSrc.connect(dest);
+        vSrc.connect(audioCtx.destination);
+        vSrc.start(audioCtx.currentTime);
+      }
+
+      let recorder = null;
+      const chunks = [];
+      let ext = 'webm';
+
+      if (recordMode) {
+        const videoStream = canvas.captureStream(60);
+        const combined = new MediaStream([
+          ...videoStream.getVideoTracks(),
+          ...dest.stream.getAudioTracks()
+        ]);
+        const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')
+          ? 'video/mp4;codecs=avc1,mp4a.40.2'
+          : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm');
+        if (mime.startsWith('video/mp4')) ext = 'mp4';
+
+        recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mime });
+          dlLink.href = URL.createObjectURL(blob);
+          dlLink.download = `expertwave_hd_60fps.${ext}`;
+          dlLink.textContent = `⬇ Download 60fps HD Video (.${ext.toUpperCase()})`;
+          dlLink.classList.add('show');
+          pFill.style.width = '100%';
+          pText.textContent = `HD Render Complete! (${plan.totalDuration.toFixed(1)}s • 8 Mbps)`;
+          audioCtx.close();
+          state.isPlaying = false;
+        };
+        recorder.start();
+      }
+
+      const startMs = performance.now();
+      function loop(now) {
+        const elapsed = (now - startMs) / 1000;
+        EWEngine.drawFrame(ctx, canvas.width, canvas.height, plan, Math.min(elapsed, plan.totalDuration), {
+          theme: state.theme,
+          badgeText: badgeInput.value.trim()
+        });
+        const pct = Math.min(99, Math.round((elapsed / plan.totalDuration) * 100));
+        pFill.style.width = `${pct}%`;
+        pText.textContent = recordMode ? `Rendering 60fps HD in Chrome... ${pct}%` : `Playing HD Preview... ${pct}%`;
+
+        if (elapsed < plan.totalDuration) {
+          requestAnimationFrame(loop);
+        } else {
+          if (recorder && recorder.state !== 'inactive') recorder.stop();
+          else {
+            pFill.style.width = '100%';
+            pText.textContent = 'HD Preview Complete!';
+            audioCtx.close();
+            state.isPlaying = false;
+          }
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById('previewBtn').addEventListener('click', () => runRender(false));
+    document.getElementById('renderBtn').addEventListener('click', () => runRender(true));
+
+    document.fonts.ready.then(refreshStage);
+    refreshStage();
+  </script>
+</body>
+</html>
